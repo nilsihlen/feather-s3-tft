@@ -74,7 +74,7 @@ driftsbildet fra Lovable.
   rulles tilbake hvis Lovable er nede i over 4 min rett etter oppdatering (publiser da nytt versjonsnummer).
   Sikkerheten er GitHub-kontoen: slå på 2FA. Zone 1 over nett krever `tools\publish.py --allow-zone1`.
 
-## Animasjon 29.11 (v0.2.9, ikke publisert)
+## Animasjon 29.11 (v0.2.9, publisert med sone 1)
 Bygget etter søk på beste praksis: Adafruit PortalBase (statusfarger), Adafruits sprite-ark-guider og todbots displayio-demoer.
 - Kjent begrensning: `adafruit_requests` har ingen asyncio, så animasjoner står stille mens kortet venter på wifi og HTTPS.
   Derfor går animasjonene i trinn, og statusfarger bærer betydningen.
@@ -86,7 +86,9 @@ Bygget etter søk på beste praksis: Adafruit PortalBase (statusfarger), Adafrui
   («Kobler til», sveiper i pausene mellom forsøk) og i wifi-oppsettet («Leter etter wifi», før og etter skanningen).
   Bygges på 1,5 s, ca. 17 bilder/s. Egen kode: ingen veltestet radar fantes. Feiler den, går programmet videre uten.
 - Testet på kortet: to runder uten feil i loggen. Nils følger med på selve skjermen; radaren i oppsettet vises ved å holde BOOT i 3 s.
-- `app.py` og `wifisetup.py` (sone 1) er endret og lagt på kortet over USB. Ikke committet til GitHub ennå.
+- `app.py` og `wifisetup.py` (sone 1) er lagt på kortet over USB. v0.2.8 og v0.2.9 er pushet 29.11, og 0.2.9 er publisert med
+  `--allow-zone1` (Nils ba om det). Sone 0 (`safemode.py`, `heartbeat.py`, `updater.py`) kommer aldri over nett. Et kort som bare
+  oppdateres over nett, får derfor ring, radar og lys, men ikke krasjloggen. `app.py` tåler at `heartbeat.py` mangler.
 
 ## Hard fault 29.11 (v0.2.8)
 Etter flere døgn i lader (fra 25.11) sto skjermen i safe mode: «Hard fault: memory access or instruction error», CircuitPython 10.3.1.
