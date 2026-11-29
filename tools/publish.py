@@ -22,7 +22,7 @@ ZONES = {
     "portal.py": 2, "vrm.py": 2, "portal_root.pem": 2,
     "screen.py": 3, "starwars.py": 3, "version.py": 3,
 }
-ZONE_0 = ("boot.py", "code.py", "updater.py")
+ZONE_0 = ("boot.py", "code.py", "updater.py", "safemode.py", "heartbeat.py")
 IGNORED_PREFIXES = ("lib/",)
 
 

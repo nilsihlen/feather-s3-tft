@@ -1,6 +1,6 @@
 # PROGRESS
 
-Sist oppdatert: 2026-11-25. Ny layout i v0.2.5 og temperatur i v0.2.6, se «Visuell endring 25.11». OTA er i drift, se «OTA-status». Før kortet gis bort: se punktene i Plan.
+Sist oppdatert: 2026-11-29. Krasjvern i v0.2.8, se «Hard fault 29.11». Ny layout i v0.2.5 og temperatur i v0.2.6, se «Visuell endring 25.11». OTA er i drift, se «OTA-status». Før kortet gis bort: se punktene i Plan.
 
 ## Status
 Kortet virker og er nesten klart til å gis bort. Faren eller sønnen til Nils skal kunne sette i
@@ -70,9 +70,29 @@ driftsbildet fra Lovable.
   (13,9 s) og tilbakerulling på tredje start i testmappa `/ot/`, med midlertidig remount. IKKE testet på
   ekte kort: `remount` under kjøring uten PC. Det sier bare kildekoden, så lader-testen må bekrefte det.
 - Status vises nå på skjermen («Oppdatering: ...»), og grunnen til siste resultat ligger i `ota/last.txt`.
-- Kjente begrensninger: en hengende (ikke krasjende) app gir ingen omstart; en god versjon kan
+- Kjente begrensninger (hengende app er løst med vakthund i v0.2.8): en god versjon kan
   rulles tilbake hvis Lovable er nede i over 4 min rett etter oppdatering (publiser da nytt versjonsnummer).
   Sikkerheten er GitHub-kontoen: slå på 2FA. Zone 1 over nett krever `tools\publish.py --allow-zone1`.
+
+## Hard fault 29.11 (v0.2.8)
+Etter flere døgn i lader (fra 25.11) sto skjermen i safe mode: «Hard fault: memory access or instruction error», CircuitPython 10.3.1.
+Det er et krasj i fastvaren, ikke i Python, så `code.py` sitt krasjvern slo ikke inn, og kortet ble stående til noen trykket RST.
+Årsaken er ikke funnet: lader gir ingen logg, og kortet hadde mistet strømmen før det kom i PC-en (`POWER_ON`). Ingen nyere stabil
+CircuitPython enn 10.3.1 er funnet med en rettelse. Mistanke: oppstykket minne etter mange døgn med wifi og TLS (ikke bevist).
+
+Rettet slik, alt testet på kortet 29.11:
+- `safemode.py` (sone 0): ved safe mode (unntatt USER og NO_CIRCUITPY) skrives grunnen og siste livstegn til `/safemode.txt`
+  (maks 20 linjer), og kortet starter på nytt etter 5 s. Testet med `on_next_reset(SAFE_MODE)`: loggførte `PROGRAMMATIC oppetid=20 min ...`
+  og startet selv, også med PC tilkoblet. Testlinja er slettet. En ekte «Hard fault» er IKKE fremprovosert.
+- `heartbeat.py` (sone 0): `app.py` skriver hver runde oppetid, epoketid, ledig Python-minne og ESP-IDF-minnet (største blokk og ledig)
+  i `alarm.sleep_memory`, som overlever omstart uten strømbrudd. Neste krasj gir derfor tall for oppetid og minne.
+- Vakthund i `app.py`: `WatchDogMode.RESET`, 300 s, mates hver runde og hvert sekund i ventetiden, slås av (`mode = None`) før wifi-oppsettet.
+  10.3.1 har ingen `deinit()`. Testet med 5 s og en evig løkke: omstart med `ResetReason.WATCHDOG`, uten safe mode.
+- Oppstartsteksten sier «Programvare v0.2.8, krasj N: HARD_FAULT etter 3 d 4 t» eller «vakthunden startet kortet». Ikke sett på skjermen.
+- Seriell logg viser nå `idf blokk:` hver runde. Faller den over døgn, er oppstykket minne sannsynlig.
+- `safemode.py`, `heartbeat.py`, `app.py` og `updater.py` (NEVER-lista) er lagt på kortet over USB, ikke over nett.
+- Mac: kopiering til CIRCUITPY lager `._*`-filer (også med `cp -X`). Kopier med `cat src/f > /Volumes/CIRCUITPY/f`, eller slett `._*` etterpå.
+- Vurder senere: planlagt omstart hvert døgn hvis loggen viser at minnet faller. Da må 24-timerskurven fylles fra VRM ved oppstart (Plan 8).
 
 ## Visuell endring 25.11 (v0.2.5 og v0.2.6)
 Ønske fra Nils: se fukt og temperatur i vinkjelleren først.

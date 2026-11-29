@@ -21,9 +21,17 @@ import time  # noqa: E402
 
 import adafruit_connection_manager  # noqa: E402
 import adafruit_requests  # noqa: E402
+import alarm  # noqa: E402
 import digitalio  # noqa: E402
+import espidf  # noqa: E402
 import microcontroller  # noqa: E402
 import wifi  # noqa: E402
+from watchdog import WatchDogMode  # noqa: E402
+
+try:
+    import heartbeat  # noqa: E402  sone 0, kommer bare over USB
+except ImportError:
+    heartbeat = None
 
 import updater  # noqa: E402
 from guard import Guarded  # noqa: E402
@@ -61,6 +69,10 @@ UPDATE_EVERY_S = 60 * 60
 # En ny versjon som ikke har kvittert etter dette, startes på nytt, så oppstartstelleren i
 # boot.py rekker å rulle tilbake også når tegningen feiler uten at programmet krasjer.
 ACK_DEADLINE_S = 4 * 60
+# Vakthunden starter kortet på nytt hvis programmet henger uten å krasje. Lengste ventetid
+# uten mating er en runde med alle tidsavbrudd (wifi, to Lovable-forsøk, temperatur, VRM)
+# eller en nedlasting av ny versjon, godt under fem minutter.
+WATCHDOG_S = 300
 
 
 def connect_wifi(ssid, password):
@@ -74,7 +86,20 @@ def connect_wifi(ssid, password):
     return True
 
 
+def watchdog_on():
+    microcontroller.watchdog.timeout = WATCHDOG_S
+    microcontroller.watchdog.mode = WatchDogMode.RESET
+    microcontroller.watchdog.feed()
+
+
+def feed():
+    if microcontroller.watchdog.mode is not None:
+        microcontroller.watchdog.feed()
+
+
 def run_setup(reason=None):
+    # Oppsettet venter på telefonen så lenge det trengs, og mater ikke vakthunden.
+    microcontroller.watchdog.mode = None
     show_splash("Starter oppsett")
     # Importeres bare her: QR og webtjener bruker minne driftsbildet trenger.
     import wifisetup
@@ -104,6 +129,7 @@ def idle_wait(button, screen, seconds, status_prefix=None):
                     return True
                 time.sleep(0.05)
         if now >= next_tick:
+            feed()
             if status_prefix is None:
                 screen.show_age("ny om %d s" % remaining)
             else:
@@ -190,6 +216,41 @@ def check_update(session, screen):
         screen.start_ticker("Oppdatering: " + status)
 
 
+def beat(epoch_ref):
+    """Livstegn i RTC-minnet, som safemode.py logger hvis kortet krasjer."""
+    if heartbeat is None:
+        return
+    now = time.monotonic()
+    epoch = epoch_ref[0] + int(now - epoch_ref[1]) if epoch_ref else 0
+    try:
+        heartbeat.write(
+            alarm.sleep_memory, now, epoch, gc.mem_free(),
+            espidf.heap_caps_get_largest_free_block(), espidf.heap_caps_get_free_size(),
+        )
+    except Exception as exc:
+        print("livstegn feilet:", repr(exc))
+
+
+def crash_note():
+    """Kort tekst om forrige krasj til oppstartsteksten, eller None."""
+    notes = []
+    if microcontroller.cpu.reset_reason == microcontroller.ResetReason.WATCHDOG:
+        notes.append("vakthunden startet kortet")
+    count, line = 0, None
+    if heartbeat is not None:
+        try:
+            with open(heartbeat.LOG) as log:
+                count, line = heartbeat.last_crash(log.read())
+        except OSError:
+            pass
+    if line:
+        # «HARD_FAULT oppetid=3 d 4 t ...» blir «HARD_FAULT etter 3 d 4 t».
+        words = line.split(" oppetid=")
+        text = words[0] + (" etter " + words[1].split(" epoke=")[0] if len(words) > 1 else "")
+        notes.append("krasj %d: %s" % (count, text))
+    return ", ".join(notes) or None
+
+
 def failure_text(reason, last_ok):
     if last_ok is None:
         return reason
@@ -240,7 +301,9 @@ def main():
     # Tilfeldig startpunkt, så det ikke blir samme sitat etter hvert strømbrudd.
     quote_index = os.urandom(1)[0] % len(QUOTES)
 
+    watchdog_on()
     while True:
+        feed()
         screen.show_age("henter")
         connected = connect_wifi(ssid, password)
         fetched = None
@@ -253,6 +316,7 @@ def main():
                 except Exception as exc:
                     print("portal feilet (%d/%d):" % (attempt + 1, LOVABLE_TRIES), repr(exc))
                     time.sleep(RETRY_PAUSE_S)
+        feed()
         now = time.monotonic()
         if fetched is not None:
             # Portalen gir temperaturen bare mens rapporten er under 20 min gammel.
@@ -306,6 +370,9 @@ def main():
         if first_pass:
             first_pass = False
             screen.activate()
+            note = crash_note()
+            if note:
+                screen.start_ticker("Programvare v%s, %s" % (VERSION, note))
         got = fetched is not None or cerbo
         if updater.pending():
             # Uten nett er det ikke noe å vente på: koden har kommet seg hit og tegnet.
@@ -316,13 +383,15 @@ def main():
                 microcontroller.reset()
         elif got and now >= next_update:
             next_update = now + UPDATE_EVERY_S
+            feed()
             check_update(sessions[-1], screen)
         polls += 1
         # Bare når bildet er ferskt: ved feil eier bunnlinja feilmeldingen.
         if fresh and prefix is None and polls % QUOTE_EVERY_N_POLLS == 0:
             screen.start_ticker(QUOTES[quote_index])
             quote_index = (quote_index + 1) % len(QUOTES)
-        print("minne ledig:", gc.mem_free())
+        beat(epoch_ref)
+        print("minne ledig:", gc.mem_free(), "idf blokk:", espidf.heap_caps_get_largest_free_block())
         if idle_wait(button, screen, POLL_S, prefix):
             run_setup()
 

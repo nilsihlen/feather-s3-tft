@@ -19,7 +19,7 @@ MANIFEST_URL = PREFIX + "main/update.json"
 # Så mange starter uten kvittering, den siste inkludert, før forrige versjon tas tilbake.
 MAX_BOOTS = 3
 # Filer som aldri skal byttes over nett, uansett hva manifestet sier.
-NEVER = ("boot.py", "code.py", "updater.py", "settings.toml")
+NEVER = ("boot.py", "code.py", "updater.py", "safemode.py", "heartbeat.py", "settings.toml")
 ZONES_ALLOWED = (2, 3)
 CHUNK = 1024
 
