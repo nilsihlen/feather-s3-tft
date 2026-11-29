@@ -54,7 +54,17 @@ SOC_AMBER = 40
 # Vinkjelleren: grønn under 80 %, gul opp til portalens grense, rød over.
 RH_AMBER = 80
 
-BATT_STATES = {0: ("HVILE W", DIM), 1: ("LADER W", GREEN), 2: ("TAPPER W", AMBER)}
+
+
+def _outdoor(temp):
+    """Utetemperaturen med én desimal nær null, der frost avgjøres. Blå ved frost."""
+    if temp is None:
+        return "--", GREY
+    text = "%.1f" % temp if -10 < temp < 10 else "%d" % round(temp)
+    if text in ("-0.0", "-0"):
+        text = text[1:]
+    # Stor C uten gradering: «-9.5C» er fem tegn og fyller flisa helt ut.
+    return text + "C", CYAN if temp <= 0 else WHITE
 
 
 def _text(group, x, y, scale, color, anchor=(0, 0), text=""):
@@ -144,7 +154,7 @@ class Screen:
         _text(root, 2, GRAPH_Y + 13, 1, DIM, text="SOC 24 t")
         self._labels = []
         self._tiles = []
-        for index, name in enumerate(("SOL W", "LAST W", "SOC %", "HVILE W")):
+        for index, name in enumerate(("SOL W", "LAST W", "SOC", "UTE")):
             x = index * TILE_W
             self._labels.append(_text(root, x + 1, TILE_LABEL_Y, 1, DIM, text=name))
             self._tiles.append(_text(root, x + 1, TILE_VALUE_Y, 2, GREY, text="--"))
@@ -305,7 +315,6 @@ class Screen:
         for item in [self._rh, self._temp_text] + self._tiles:
             item.color = GREY
         self._degree_palette[1] = GREY
-        self._labels[3].color = DIM
         self._rh_change.hidden = True
         self._rh_window.hidden = True
         self._alarm.hidden = True
@@ -321,14 +330,9 @@ class Screen:
         if soc is None:
             self._set(self._tiles[2], "--", GREY)
         else:
-            self._set(self._tiles[2], "%d" % soc, _soc_color(soc))
+            self._set(self._tiles[2], "%d%%" % soc, _soc_color(soc))
 
-        state, color = BATT_STATES.get(data["batt_state"], ("BANK W", DIM))
-        self._set(self._labels[3], state, color)
-        if data["bank_w"] is None:
-            self._set(self._tiles[3], "--", GREY)
-        else:
-            self._set(self._tiles[3], "%+d" % data["bank_w"], WHITE)
+        self._set(self._tiles[3], *_outdoor(data.get("outdoor_temp")))
 
         if data["hours"] is None:
             self._set(self._eta, "", DIM)

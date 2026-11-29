@@ -164,10 +164,11 @@ def fetch(session):
         return portal.parse(response.json())
 
 
-def fetch_cellar_temp(sessions):
-    """Temperaturen i vinkjelleren fra portalens statussvar. Kaster aldri, None når den mangler.
+def fetch_status(sessions):
+    """Temperaturen i vinkjelleren og ute fra portalens statussvar. Kaster aldri, None ved feil.
 
-    /api/live har den bare første 20 min etter en rapport, og hytta rapporterer hver time.
+    /api/live har kjellertemperaturen bare første 20 min etter en rapport, og utetemperaturen
+    ikke i det hele tatt. Hytta rapporterer hver time.
     """
     for session in sessions:
         try:
@@ -175,9 +176,9 @@ def fetch_cellar_temp(sessions):
             with session.get(portal.STATUS_URL, headers=HEADERS, timeout=20) as response:
                 if response.status_code != 200:
                     raise OSError("HTTP %d" % response.status_code)
-                temp = portal.parse_cellar_temp(response.json())
-            print("temperatur:", temp)
-            return temp
+                temps = portal.parse_status(response.json())
+            print("temperatur:", temps)
+            return temps
         except Exception as exc:
             print("temperatur feilet:", repr(exc))
     return None
@@ -333,7 +334,7 @@ def main():
     last_history = None
     last_report = None
     last_data = None  # forrige vellykkede Lovable-bilde
-    temp_cache = (None, None)  # (rapporten, temperaturen i vinkjelleren)
+    temp_cache = (None, None)  # (rapporten, temperaturene fra statussvaret)
     epoch_ref = None  # (epoketid, monotonic) fra siste Lovable-svar
     polls = 0
     started = time.monotonic()
@@ -368,16 +369,17 @@ def main():
         feed()
         now = time.monotonic()
         if fetched is not None:
-            # Portalen gir temperaturen bare mens rapporten er under 20 min gammel.
-            # Hentes én gang per rapport, og igjen neste runde hvis det glapp.
-            if fetched["cellar_temp"] is None:
-                if temp_cache[0] != fetched["report_at"]:
-                    temp = fetch_cellar_temp(sessions)
-                    screen.spin()
-                    if temp is not None:
-                        temp_cache = (fetched["report_at"], temp)
-                if temp_cache[0] == fetched["report_at"]:
-                    fetched["cellar_temp"] = temp_cache[1]
+            # Temperaturene i statussvaret hentes én gang per rapport, og igjen neste
+            # runde hvis det glapp. /api/live har kjellertemperaturen bare de første 20 min.
+            if temp_cache[0] != fetched["report_at"]:
+                temps = fetch_status(sessions)
+                screen.spin()
+                if temps is not None:
+                    temp_cache = (fetched["report_at"], temps)
+            if temp_cache[0] == fetched["report_at"]:
+                if fetched["cellar_temp"] is None:
+                    fetched["cellar_temp"] = temp_cache[1]["cellar_temp"]
+                fetched["outdoor_temp"] = temp_cache[1]["outdoor_temp"]
             epoch_ref = (fetched["now_epoch"], now)
             last_data = fetched
             last_lovable = now

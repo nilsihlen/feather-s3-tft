@@ -42,10 +42,9 @@ så 24-timerskurven fra VRM-historikken ved oppstart, så den ikke starter tom.
 ## Kilder for tallene
 | På skjermen | Felt i `/api/live` |
 |---|---|
-| SOC % (flis) | `energy.<enhet>.sources.victron.soc_pct`. Gul under 40 %, rød under 20 %. Kurven over flisene er SOC siste 24 t |
-| HVILE W, LADER W, TAPPER W (etikett over bankflisen) | `ovrige.batt_state` |
-| Bankflisen, `-378` | `pv_w` + `batt_v` × `aggregat.dc_a` − `sources.device.p_w`, som `bankEffekt()` i portalen. Anslag: små DC-laster er ikke med |
-| `5% om ca 17 t` | Avstand til neste grense × 130 Wh per prosent / bankeffekten. Grensene er nødlading 5 %, aggregatstopp 90 % og ellers 100 % |
+| SOC (flis), `94%` | `energy.<enhet>.sources.victron.soc_pct`. Gul under 40 %, rød under 20 %. Kurven over flisene er SOC siste 24 t |
+| UTE (flis), `0.8C` | `maalinger.sht45_ute_temp_c` i `/api/history?kun=status`, hentet én gang per rapport sammen med kjellertemperaturen. Én desimal mellom −10 og 10, blå ved frost. Erstattet bankflisen (HVILE/LADER/TAPPER W) i v0.2.10 |
+| `5% om ca 17 t` | Avstand til neste grense × 130 Wh per prosent / bankeffekten (`pv_w` + `batt_v` × `aggregat.dc_a` − `sources.device.p_w`, som `bankEffekt()` i portalen; vises ikke lenger som eget tall). Grensene er nødlading 5 %, aggregatstopp 90 % og ellers 100 % |
 | SOL W, LAST W | `pv_w`, `ovrige.ac_load_w` |
 | Aggregatet | Ikke egen flis lenger. Bunnlinja viser `AC <volt>V <Hz>` når `ovrige.ac_source` er 2 |
 | VINKJELLER, stort tall øverst til venstre | `fukt.<enhet>.vinkjeller.doegntrend.til_rh_pct`. Grønn under 80 %, gul fra 80 %, rød over `rh_grense_pct` |

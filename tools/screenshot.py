@@ -31,10 +31,12 @@ r = adafruit_requests.Session(socketpool.SocketPool(wifi.radio), c)
 x = r.get(portal.URL, headers={'User-Agent': 'feather-s3-tft'}, timeout=25)
 d = portal.parse(x.json())
 x.close()
+x = r.get(portal.STATUS_URL, headers={'User-Agent': 'feather-s3-tft'}, timeout=25)
+t = portal.parse_status(x.json())
+x.close()
+d['outdoor_temp'] = t['outdoor_temp']
 if d['cellar_temp'] is None:
-    x = r.get(portal.STATUS_URL, headers={'User-Agent': 'feather-s3-tft'}, timeout=25)
-    d['cellar_temp'] = portal.parse_cellar_temp(x.json())
-    x.close()
+    d['cellar_temp'] = t['cellar_temp']
 s = screen.Screen()
 s.activate()
 s._history = [min(100, 40 + abs(120 - i) // 3) for i in range(239)]
@@ -51,7 +53,8 @@ d = {'now_epoch': 0, 'age_s': 95, 'stale': False, 'report_at': 'test', 'soc': 72
  'batt_state': 2, 'pv_w': 0, 'load_w': 310, 'generator_on': False, 'ac_in_v': None,
  'ac_in_hz': None, 'ac_in_w': None, 'start_v': 12.8, 'vebus_error': 0,
  'bank_w': -335.0, 'target_pct': 20, 'hours': 11.6, 'cellar_rh': 64, 'tech_rh': 48,
- 'rh_limit': 87, 'operation': None, 'cellar_rh_change': 5.4, 'cellar_temp': 11.6}
+ 'rh_limit': 87, 'operation': None, 'cellar_rh_change': 5.4, 'cellar_temp': 11.6,
+ 'outdoor_temp': 0.8}
 s = screen.Screen()
 s.activate()
 s._history = [min(100, 40 + abs(120 - i) // 3) for i in range(239)]
@@ -90,12 +93,12 @@ SCENES = {
     ),
     "temperatur": (
         "k = dict(d)\n"
-        "k.update(cellar_rh=72, cellar_rh_change=-1.2, cellar_temp=11.6, report_at='t')\n"
+        "k.update(cellar_rh=72, cellar_rh_change=-1.2, cellar_temp=11.6, outdoor_temp=14.3, report_at='t')\n"
         "s.show(k, '2 min')\n"
     ),
     "fukt100": (
         "k = dict(d)\n"
-        "k.update(cellar_rh=100, cellar_rh_change=12.4, cellar_temp=-2.4, report_at='u')\n"
+        "k.update(cellar_rh=100, cellar_rh_change=12.4, cellar_temp=-2.4, outdoor_temp=-12.6, report_at='u')\n"
         "s.show(k, '42 s')\n"
     ),
     "nedtelling": "s.show(d, '')\ns.show_age('ny om 42 s')\n",

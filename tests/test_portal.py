@@ -110,6 +110,22 @@ class ParseTests(unittest.TestCase):
                        {"kjoringer": [{"maalinger": {"sht45_vinkjeller_high_temp_c": {"value": None}}}]}):
             self.assertIsNone(portal.parse_cellar_temp(status))
 
+    def test_outdoor_temp_from_status(self):
+        status = {"kjoringer": [{"maalinger": {
+            "sht45_ute_temp_c": {"value": 0.84},
+            "sht45_vinkjeller_high_temp_c": {"value": 8.46},
+        }}]}
+        self.assertEqual(portal.parse_outdoor_temp(status), 0.84)
+        self.assertEqual(portal.parse_status(status), {"cellar_temp": 8.46, "outdoor_temp": 0.84})
+
+    def test_outdoor_temp_unknown_when_missing(self):
+        for status in (None, {}, {"kjoringer": [{}]},
+                       {"kjoringer": [{"maalinger": {"sht45_ute_temp_c": {"value": None}}}]}):
+            self.assertIsNone(portal.parse_outdoor_temp(status))
+
+    def test_live_has_no_outdoor_temp(self):
+        self.assertIsNone(portal.parse(live())["outdoor_temp"])
+
     def test_bank_uses_multiplus_not_batt_w(self):
         self.assertAlmostEqual(portal.parse(live())["bank_w"], 53.3 * -7.3 - 6.5)
 
