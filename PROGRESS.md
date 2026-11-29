@@ -74,14 +74,14 @@ driftsbildet fra Lovable.
   rulles tilbake hvis Lovable er nede i over 4 min rett etter oppdatering (publiser da nytt versjonsnummer).
   Sikkerheten er GitHub-kontoen: slå på 2FA. Zone 1 over nett krever `tools\publish.py --allow-zone1`.
 
-## Utetemperatur 29.11 (v0.2.10, bare på kortet via USB)
+## Utetemperatur 29.11 (v0.2.10, publisert med sone 1)
 
 - Fjerde flis viser utetemperaturen (`UTE`, f.eks. `0.8C`) i stedet for bankeffekten
   (HVILE/LADER/TAPPER W). Kilden er `sht45_ute_temp_c` i `/api/history?kun=status`, som kortet
   nå henter én gang per rapport uansett, sammen med kjellertemperaturen (`fetch_status` i app.py).
 - Én desimal mellom −10 og 10, ellers heltall. Blå ved frost. Stor C uten gradering.
 - SOC-flisen har enheten i tallet (`94%`), etiketten er bare `SOC`.
-- Endrer app.py (sone 1). Publisering over nett krever `--allow-zone1`. Ikke publisert ennå.
+- Endrer app.py (sone 1). Publisert med `--allow-zone1` (manifestet i df9770e).
 
 ## Animasjon 29.11 (v0.2.9, publisert med sone 1)
 Bygget etter søk på beste praksis: Adafruit PortalBase (statusfarger), Adafruits sprite-ark-guider og todbots displayio-demoer.
