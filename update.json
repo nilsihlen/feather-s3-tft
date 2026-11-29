@@ -1,11 +1,11 @@
 {
- "version": "0.2.9",
+ "version": "0.2.10",
  "base": "https://raw.githubusercontent.com/nilsihlen/feather-s3-tft/main/src/",
  "files": {
   "app.py": {
    "zone": 1,
-   "sha256": "ddf3cb94241fb8b85c0af96c20a0ffd35c83a1281e55644c3cbd7e5ee736b6f6",
-   "size": 17008
+   "sha256": "43c465a8d1f3c028f1bc625deab281b6c2bf351d7718b839bae4b7be87f93937",
+   "size": 17143
   },
   "captive.py": {
    "zone": 1,
@@ -24,8 +24,8 @@
   },
   "portal.py": {
    "zone": 2,
-   "sha256": "73a372ca51825ad80e6954cf342472c5aa9ea9ee754ac1fb0dd0f58bc4508c69",
-   "size": 6587
+   "sha256": "d8093f95e3a068491af3f7acdb0a41a23402579f6f887b75b348b9f6d05a746b",
+   "size": 7203
   },
   "portal_root.pem": {
    "zone": 2,
@@ -39,8 +39,8 @@
   },
   "screen.py": {
    "zone": 3,
-   "sha256": "2bbe31f35b811c4ad301468c31508cf7c5f6585f087d6be109483b7b3698d9a6",
-   "size": 16604
+   "sha256": "954aeff03268f199f79690b535f2a208c93b080d12ee83b59eedbe602ab37d9e",
+   "size": 16669
   },
   "starwars.py": {
    "zone": 3,
@@ -54,8 +54,8 @@
   },
   "version.py": {
    "zone": 3,
-   "sha256": "def03efd9f510395b4836db2b2739bdeada6b0ce0f6e5314560d187d5676ea89",
-   "size": 97
+   "sha256": "f11f41bf7a23f2138dd69657c426a7dff0e7199431d63411333576c3a4e2803e",
+   "size": 98
   },
   "vrm.py": {
    "zone": 2,
