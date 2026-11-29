@@ -1,6 +1,6 @@
 # PROGRESS
 
-Sist oppdatert: 2026-11-29. Krasjvern i v0.2.8, se «Hard fault 29.11». Ny layout i v0.2.5 og temperatur i v0.2.6, se «Visuell endring 25.11». OTA er i drift, se «OTA-status». Før kortet gis bort: se punktene i Plan.
+Sist oppdatert: 2026-11-29. Krasjvern i v0.2.8, se «Hard fault 29.11». Ring, radar og statuslys i v0.2.9, se «Animasjon 29.11». Ny layout i v0.2.5 og temperatur i v0.2.6, se «Visuell endring 25.11». OTA er i drift, se «OTA-status». Før kortet gis bort: se punktene i Plan.
 
 ## Status
 Kortet virker og er nesten klart til å gis bort. Faren eller sønnen til Nils skal kunne sette i
@@ -74,6 +74,20 @@ driftsbildet fra Lovable.
   rulles tilbake hvis Lovable er nede i over 4 min rett etter oppdatering (publiser da nytt versjonsnummer).
   Sikkerheten er GitHub-kontoen: slå på 2FA. Zone 1 over nett krever `tools\publish.py --allow-zone1`.
 
+## Animasjon 29.11 (v0.2.9, ikke publisert)
+Bygget etter søk på beste praksis: Adafruit PortalBase (statusfarger), Adafruits sprite-ark-guider og todbots displayio-demoer.
+- Kjent begrensning: `adafruit_requests` har ingen asyncio, så animasjoner står stille mens kortet venter på wifi og HTTPS.
+  Derfor går animasjonene i trinn, og statusfarger bærer betydningen.
+- Statuslys (`statuslight.py`, sone 3): NeoPixel med fargene fra Adafruits PortalBase, dempet til 1/10 etter Nils' ønske.
+  Blå kobler til, oransje henter, grønn i 2 s når tallene kom, turkis ved oppdateringssjekk, rød til neste runde lykkes. Av ellers.
+- Ring (i `screen.py`): 8 prikker nederst til høyre i stedet for «henter», ett hakk per steg (wifi, Lovable, temperatur, VRM),
+  i samme farge som lyset. Adafruits sprite-ark-mønster (ett ark, bytter bildeindeks).
+- Radar (`radar.py`, sone 3): sveip med falmende hale via palettrotasjon og blipper for funne nett. Vises ved oppstart
+  («Kobler til», sveiper i pausene mellom forsøk) og i wifi-oppsettet («Leter etter wifi», før og etter skanningen).
+  Bygges på 1,5 s, ca. 17 bilder/s. Egen kode: ingen veltestet radar fantes. Feiler den, går programmet videre uten.
+- Testet på kortet: to runder uten feil i loggen. Nils følger med på selve skjermen; radaren i oppsettet vises ved å holde BOOT i 3 s.
+- `app.py` og `wifisetup.py` (sone 1) er endret og lagt på kortet over USB. Ikke committet til GitHub ennå.
+
 ## Hard fault 29.11 (v0.2.8)
 Etter flere døgn i lader (fra 25.11) sto skjermen i safe mode: «Hard fault: memory access or instruction error», CircuitPython 10.3.1.
 Det er et krasj i fastvaren, ikke i Python, så `code.py` sitt krasjvern slo ikke inn, og kortet ble stående til noen trykket RST.
@@ -91,7 +105,7 @@ Rettet slik, alt testet på kortet 29.11:
 - Oppstartsteksten sier «Programvare v0.2.8, krasj N: HARD_FAULT etter 3 d 4 t» eller «vakthunden startet kortet». Ikke sett på skjermen.
 - Seriell logg viser nå `idf blokk:` hver runde. Faller den over døgn, er oppstykket minne sannsynlig.
 - `safemode.py`, `heartbeat.py`, `app.py` og `updater.py` (NEVER-lista) er lagt på kortet over USB, ikke over nett.
-- Mac: kopiering til CIRCUITPY lager `._*`-filer (også med `cp -X`). Kopier med `cat src/f > /Volumes/CIRCUITPY/f`, eller slett `._*` etterpå.
+- Mac: alt som skrives til CIRCUITPY får `._*`-filer (også med `cp -X` og `cat`). Slett `._<fil>` etter hver kopiering.
 - Vurder senere: planlagt omstart hvert døgn hvis loggen viser at minnet faller. Da må 24-timerskurven fylles fra VRM ved oppstart (Plan 8).
 
 ## Visuell endring 25.11 (v0.2.5 og v0.2.6)

@@ -66,13 +66,38 @@ class SetupServer(Server):
         pass
 
 
+def _radar():
+    """Radaren mens kortet leter. Feiler den, går oppsettet videre uten."""
+    try:
+        from radar import Radar
+
+        radar = Radar(("Leter", "etter", "wifi"))
+        radar.run(1.5)
+        return radar
+    except Exception as exc:
+        print("radar feilet:", repr(exc))
+        return None
+
+
 def scan_networks():
+    radar = _radar()
     best = {}
     for network in wifi.radio.start_scanning_networks():
         if network.ssid and network.rssi > best.get(network.ssid, -999):
             best[network.ssid] = network.rssi
     wifi.radio.stop_scanning_networks()
-    return sorted(best, key=lambda ssid: best[ssid], reverse=True)
+    found = sorted(best, key=lambda ssid: best[ssid], reverse=True)
+    if radar is not None:
+        try:
+            for ssid in found:
+                radar.add(ssid, best[ssid])
+            if not found:
+                radar.set_detail("Fant ingen nett")
+            # To runder, så strålen rekker å passere alle blippene.
+            radar.run(4.2)
+        except Exception as exc:
+            print("radar feilet:", repr(exc))
+    return found
 
 
 def _qr_group(text):

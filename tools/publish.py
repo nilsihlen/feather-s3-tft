@@ -20,7 +20,7 @@ BASE = "https://raw.githubusercontent.com/nilsihlen/feather-s3-tft/main/src/"
 ZONES = {
     "app.py": 1, "netconfig.py": 1, "wifisetup.py": 1, "captive.py": 1, "guard.py": 1,
     "portal.py": 2, "vrm.py": 2, "portal_root.pem": 2,
-    "screen.py": 3, "starwars.py": 3, "version.py": 3,
+    "screen.py": 3, "starwars.py": 3, "version.py": 3, "radar.py": 3, "statuslight.py": 3,
 }
 ZONE_0 = ("boot.py", "code.py", "updater.py", "safemode.py", "heartbeat.py")
 IGNORED_PREFIXES = ("lib/",)

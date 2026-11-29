@@ -1,5 +1,7 @@
 """Driftsbildet på TFT-skjermen, 240 x 135 piksler."""
 
+import math
+
 import board
 import displayio
 import terminalio
@@ -33,6 +35,18 @@ FOOTER_Y = 118
 # sekundene er 6 tegn bredt («henter» er lengst), og versjonen står rett til venstre for det.
 STATUS_CHARS = 6
 STATUS_W = 70
+# Ringen som går mens kortet henter: 8 prikker, én lyser og to falmer bak (SpinKit «circle»).
+SPIN_SIZE = 13
+SPIN_FRAMES = 8
+SPIN_DOT = 0x2A2A2A
+# Ringen får samme betydning som statuslyset (fargene fra Adafruits PortalBase), i full styrke.
+SPIN_STATE_COLORS = {
+    "connecting": 0x3070FF,
+    "fetching": 0xFFA000,
+    "received": GREEN,
+    "downloading": CYAN,
+    "error": RED,
+}
 
 # Under gul og rød grense skifter SOC-tallet farge. Aggregatplanen lader fra 20 %.
 SOC_RED = 20
@@ -156,6 +170,7 @@ class Screen:
         self._ticker.hidden = True
         self._ticker.y = FOOTER_Y + 6
         root.append(self._ticker)
+        self._make_spinner(root)
         self._make_alarm(root)
 
     def activate(self):
@@ -176,6 +191,54 @@ class Screen:
         group.hidden = True
         root.append(group)
         return group
+
+    def _make_spinner(self, root):
+        """Alle bildene av ringen i ett ark. Animasjonen bytter bare hvilket bilde som vises."""
+        sheet = displayio.Bitmap(SPIN_SIZE * SPIN_FRAMES, SPIN_SIZE, 5)
+        palette = displayio.Palette(5)
+        palette.make_transparent(0)
+        palette[1] = SPIN_DOT
+        self._spin_palette = palette
+        self._spin_state = None
+        self._color_spinner("fetching")
+        center = (SPIN_SIZE - 2) / 2
+        for frame in range(SPIN_FRAMES):
+            for dot in range(SPIN_FRAMES):
+                angle = dot * 2 * math.pi / SPIN_FRAMES - math.pi / 2
+                x = int(round(center + 4.5 * math.cos(angle)))
+                y = int(round(center + 4.5 * math.sin(angle)))
+                behind = (frame - dot) % SPIN_FRAMES
+                shade = 4 if behind == 0 else 3 if behind == 1 else 2 if behind == 2 else 1
+                for dx in (0, 1):
+                    for dy in (0, 1):
+                        sheet[frame * SPIN_SIZE + x + dx, y + dy] = shade
+        self._spinner = displayio.TileGrid(
+            sheet, pixel_shader=palette, width=1, height=1,
+            tile_width=SPIN_SIZE, tile_height=SPIN_SIZE,
+            x=WIDTH - SPIN_SIZE, y=FOOTER_Y,
+        )
+        self._spinner.hidden = True
+        self._spin_frame = 0
+        root.append(self._spinner)
+
+    def _color_spinner(self, state):
+        color = SPIN_STATE_COLORS.get(state)
+        if color is None or state == self._spin_state:
+            return
+        self._spin_state = state
+        for index, level in ((2, 0.3), (3, 0.6), (4, 1.0)):
+            r = int(((color >> 16) & 0xFF) * level)
+            g = int(((color >> 8) & 0xFF) * level)
+            b = int((color & 0xFF) * level)
+            self._spin_palette[index] = (r << 16) | (g << 8) | b
+
+    def spin(self, state=None):
+        """Ringen ett hakk videre, i fargen for `state`. app.py kaller den etter hvert steg."""
+        if state is not None:
+            self._color_spinner(state)
+        if not self._spinner.hidden:
+            self._spin_frame = (self._spin_frame + 1) % SPIN_FRAMES
+            self._spinner[0] = self._spin_frame
 
     def _make_graph(self, root):
         self._bitmap = displayio.Bitmap(WIDTH, GRAPH_H, 4)
@@ -227,6 +290,7 @@ class Screen:
 
     def _put_status(self, text, color):
         """Skriver bunnlinja til høyre. Versjonen vises bare når det er plass til den."""
+        self._spinner.hidden = True
         self._set(self._status, text, color)
         self._sync_version()
 
@@ -296,6 +360,13 @@ class Screen:
         """
         if text.startswith("ny om "):
             text = text[6:]
+        if text == "henter":
+            # Ringen i stedet for ordet. Mens rulleteksten glir, er bunnlinja skjult.
+            self._put_status("", GREEN)
+            self._spinner.hidden = not self._ticker.hidden
+            self._spin_frame = 0
+            self._spinner[0] = 0
+            return
         self._put_status(text, GREEN)
 
     def start_ticker(self, text):
@@ -307,6 +378,7 @@ class Screen:
         self._detail.hidden = True
         self._status.hidden = True
         self._version.hidden = True
+        self._spinner.hidden = True
 
     def step_ticker(self):
         """Flytter sitatet litt mot venstre. Kalles fra ventesløyfa mellom hentingene."""

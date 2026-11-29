@@ -33,6 +33,14 @@ try:
 except ImportError:
     heartbeat = None
 
+try:
+    import statuslight  # noqa: E402
+
+    LIGHT = statuslight.Light()
+except Exception as exc:  # lyset er pynt: uten det går alt videre
+    print("statuslys feilet:", repr(exc))
+    LIGHT = None
+
 import updater  # noqa: E402
 from guard import Guarded  # noqa: E402
 import netconfig  # noqa: E402
@@ -86,6 +94,12 @@ def connect_wifi(ssid, password):
     return True
 
 
+def signal(state):
+    """Statuslyset, med fargene fra Adafruits PortalBase. Kaster aldri."""
+    if LIGHT is not None:
+        LIGHT.set(state)
+
+
 def watchdog_on():
     microcontroller.watchdog.timeout = WATCHDOG_S
     microcontroller.watchdog.mode = WatchDogMode.RESET
@@ -100,6 +114,7 @@ def feed():
 def run_setup(reason=None):
     # Oppsettet venter på telefonen så lenge det trengs, og mater ikke vakthunden.
     microcontroller.watchdog.mode = None
+    signal("off")
     show_splash("Starter oppsett")
     # Importeres bare her: QR og webtjener bruker minne driftsbildet trenger.
     import wifisetup
@@ -130,6 +145,8 @@ def idle_wait(button, screen, seconds, status_prefix=None):
                 time.sleep(0.05)
         if now >= next_tick:
             feed()
+            if LIGHT is not None:
+                LIGHT.tick()
             if status_prefix is None:
                 screen.show_age("ny om %d s" % remaining)
             else:
@@ -251,6 +268,20 @@ def crash_note():
     return ", ".join(notes) or None
 
 
+def startup_radar(ssid):
+    """Radar mens kortet leter etter det lagrede nettet, eller enkel tekst hvis den feiler."""
+    try:
+        from radar import Radar
+
+        radar = Radar(("Kobler", "til"), ssid[:17])
+        radar.run(0.8)
+        return radar
+    except Exception as exc:
+        print("radar feilet:", repr(exc))
+        show_splash("Kobler til", ssid)
+        return None
+
+
 def failure_text(reason, last_ok):
     if last_ok is None:
         return reason
@@ -266,14 +297,23 @@ def main():
         run_setup()
     ssid, password = credentials
 
-    show_splash("Kobler til", ssid)
-    for _ in range(STARTUP_ATTEMPTS):
+    signal("connecting")
+    radar = startup_radar(ssid)
+    for attempt in range(STARTUP_ATTEMPTS):
         if connect_wifi(ssid, password):
             break
-        time.sleep(STARTUP_PAUSE_S)
+        if radar is None:
+            time.sleep(STARTUP_PAUSE_S)
+        else:
+            # Radaren sveiper i pausen. Under selve tilkoblingen står den stille.
+            radar.set_note("forsok %d av %d" % (attempt + 2, STARTUP_ATTEMPTS))
+            radar.run(STARTUP_PAUSE_S)
     else:
         run_setup("Fikk ikke kontakt med %s. Sjekk nett og passord." % ssid)
 
+    radar = None
+    gc.collect()
+    signal("fetching")
     show_splash("Henter tall", "fra hytta")
     pool = adafruit_connection_manager.get_radio_socketpool(wifi.radio)
     # CircuitPython 10.3.1 godtar ikke Lovables rot med sin innebygde liste, men
@@ -304,10 +344,14 @@ def main():
     watchdog_on()
     while True:
         feed()
+        signal("connecting")
         screen.show_age("henter")
+        screen.spin("connecting")
         connected = connect_wifi(ssid, password)
         fetched = None
         if connected:
+            signal("fetching")
+            screen.spin("fetching")
             # Ett glipp i nettet skal ikke gi grått bilde: flere forsøk per runde.
             for attempt in range(LOVABLE_TRIES):
                 try:
@@ -315,7 +359,12 @@ def main():
                     break
                 except Exception as exc:
                     print("portal feilet (%d/%d):" % (attempt + 1, LOVABLE_TRIES), repr(exc))
+                    signal("error")
+                    screen.spin("error")
                     time.sleep(RETRY_PAUSE_S)
+                    signal("fetching")
+                finally:
+                    screen.spin("fetching")
         feed()
         now = time.monotonic()
         if fetched is not None:
@@ -324,6 +373,7 @@ def main():
             if fetched["cellar_temp"] is None:
                 if temp_cache[0] != fetched["report_at"]:
                     temp = fetch_cellar_temp(sessions)
+                    screen.spin()
                     if temp is not None:
                         temp_cache = (fetched["report_at"], temp)
                 if temp_cache[0] == fetched["report_at"]:
@@ -338,6 +388,7 @@ def main():
         if connected and last_data is not None and epoch_ref is not None:
             last_data["now_epoch"] = epoch_ref[0] + int(now - epoch_ref[1])
             cerbo = add_vrm(last_data, sessions[-1])
+            screen.spin()
         screen.set_cerbo(cerbo)
 
         fresh = False
@@ -384,12 +435,15 @@ def main():
         elif got and now >= next_update:
             next_update = now + UPDATE_EVERY_S
             feed()
+            signal("downloading")
             check_update(sessions[-1], screen)
         polls += 1
         # Bare når bildet er ferskt: ved feil eier bunnlinja feilmeldingen.
         if fresh and prefix is None and polls % QUOTE_EVERY_N_POLLS == 0:
             screen.start_ticker(QUOTES[quote_index])
             quote_index = (quote_index + 1) % len(QUOTES)
+        # Grønt et øyeblikk når tallene kom, ellers rødt til neste runde lykkes.
+        signal("received" if got else "error")
         beat(epoch_ref)
         print("minne ledig:", gc.mem_free(), "idf blokk:", espidf.heap_caps_get_largest_free_block())
         if idle_wait(button, screen, POLL_S, prefix):
