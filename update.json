@@ -1,7 +1,27 @@
 {
- "version": "0.2.7",
+ "version": "0.2.9",
  "base": "https://raw.githubusercontent.com/nilsihlen/feather-s3-tft/main/src/",
  "files": {
+  "app.py": {
+   "zone": 1,
+   "sha256": "ddf3cb94241fb8b85c0af96c20a0ffd35c83a1281e55644c3cbd7e5ee736b6f6",
+   "size": 17008
+  },
+  "captive.py": {
+   "zone": 1,
+   "sha256": "d1ecb100bb7a480c5352c6dccf778b4148036377f18d3f14f83d186577d0a95f",
+   "size": 1272
+  },
+  "guard.py": {
+   "zone": 1,
+   "sha256": "9187b1b39e8517ea8b99947a4b22adcf4cf4e03030b1c410d9b970f57c7641dd",
+   "size": 1709
+  },
+  "netconfig.py": {
+   "zone": 1,
+   "sha256": "8db8c3a39b6c0529aa938cb55c451800a7c1f214af0f9e372a9d960894d1c7d7",
+   "size": 3208
+  },
   "portal.py": {
    "zone": 2,
    "sha256": "73a372ca51825ad80e6954cf342472c5aa9ea9ee754ac1fb0dd0f58bc4508c69",
@@ -12,25 +32,41 @@
    "sha256": "17e323293ce04e758bc21d53dab6d5ac29dd4fb35000fc694ed4ebb9ae668480",
    "size": 769
   },
+  "radar.py": {
+   "zone": 3,
+   "sha256": "67c85fa8f231196c152f55a5b1787e4079ed6233d8a9b95413906c4859b3cea3",
+   "size": 5814
+  },
   "screen.py": {
    "zone": 3,
-   "sha256": "8a5abc2cc89fc793e6120af9458ebb25789b4f9809d580ee953f64a17550e10a",
-   "size": 13641
+   "sha256": "2bbe31f35b811c4ad301468c31508cf7c5f6585f087d6be109483b7b3698d9a6",
+   "size": 16604
   },
   "starwars.py": {
    "zone": 3,
    "sha256": "4b5e9f78a5a17bdcec038a9e74755e5a98f951057d9992cc3601cb66dd51743d",
    "size": 1106
   },
+  "statuslight.py": {
+   "zone": 3,
+   "sha256": "86fbecc2930cc552d4fbc109ac84e98fe535eb096ff1d22f5b97576802618328",
+   "size": 2459
+  },
   "version.py": {
    "zone": 3,
-   "sha256": "cf519bdacac9b990d41ccf13e20836272193d0179ae5556272d0a32e88b95d01",
+   "sha256": "def03efd9f510395b4836db2b2739bdeada6b0ce0f6e5314560d187d5676ea89",
    "size": 97
   },
   "vrm.py": {
    "zone": 2,
    "sha256": "6e75658a5b94e8289d176e9072b16390aac62a338e4b0f1de62e3a602339d2cb",
    "size": 2887
+  },
+  "wifisetup.py": {
+   "zone": 1,
+   "sha256": "08ca6aafcab5b977af4e74e95d705e5f02670a49f192e607a0c52280a878def4",
+   "size": 9691
   }
- }
+ },
+ "allow_zone1": true
 }
